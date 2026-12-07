@@ -513,6 +513,7 @@ router.post('/roles', isAuthenticated, isAdmin, async (req, res) => {
         const defaultPermissions = {
             layers: [],
             regions: [],
+            cities: [],   // single cities, for offices that don't get a whole region
             features: {}
         };
 
