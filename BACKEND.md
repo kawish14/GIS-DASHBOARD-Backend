@@ -119,6 +119,7 @@ the single file **`features/admin/AdminPage.jsx`**:
 | PUT | `/admin/users/:id` | `handleUserSubmit()` — edit |
 | PATCH | `/admin/users/:id/status` | `handleToggleStatus()` |
 | DELETE | `/admin/users/:id` | `handleDeleteUser()` |
+| GET | `/admin/region-cities` | `fetchRegionCities()` — cities for the role editor, from `sde.landcover_evw` |
 | GET | `/admin/roles` | `fetchRoles()` |
 | POST | `/admin/roles` | `handleCreateRole()` |
 | PUT | `/admin/roles/:id` | `handleSaveRole()` |
