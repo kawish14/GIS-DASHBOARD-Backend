@@ -1,6 +1,6 @@
 const express = require("express");
 const router = express.Router();
-const { pool } = require("../db/db"); 
+const { pool, webappPool } = require("../db/db"); 
 const {isAuthenticated, isAdmin} = require("./auth");
 const { sendInvitationEmail, sendCredentialsEmail, getRegistrationUrl, getLoginUrl } = require("../utils/mailer");
 const { generateUniqueUsername } = require("../utils/usernameGenerator");
@@ -491,6 +491,31 @@ router.delete('/users/:id', isAuthenticated, isAdmin, async (req, res) => {
 /******************************* ROLES *********************************/
 
 // List all roles
+// Regions and their cities for the role editor, e.g. { "South": ["Hyderabad", "Karachi"] }.
+// Read from the landcover layer, which has a region and a city for every area,
+// so a new city appears here as soon as it is in the data. INITCAP because the
+// table stores "south" while roles say "South".
+router.get('/region-cities', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+        const { rows } = await webappPool.query(`
+            SELECT DISTINCT INITCAP(TRIM(region)) AS region, INITCAP(TRIM(city)) AS city
+            FROM sde.landcover_evw
+            WHERE TRIM(region) <> '' AND TRIM(city) <> ''
+            ORDER BY region, city
+        `);
+
+        const regionCities = {};
+        rows.forEach(({ region, city }) => {
+            if (!regionCities[region]) regionCities[region] = [];
+            regionCities[region].push(city);
+        });
+        res.json(regionCities);
+    } catch (err) {
+        console.error("Region Cities Error:", err);
+        res.status(500).json({ error: "Failed to load cities" });
+    }
+});
+
 router.get('/roles', isAuthenticated, isAdmin, async (req, res) => {
     try {
         const result = await pool.query('SELECT id, role_name, permissions FROM roles ORDER BY id ASC');
@@ -513,6 +538,7 @@ router.post('/roles', isAuthenticated, isAdmin, async (req, res) => {
         const defaultPermissions = {
             layers: [],
             regions: [],
+            cities: {},   // single cities by region, e.g. { South: ["Hyderabad"] }
             features: {}
         };
 
